@@ -1,98 +1,131 @@
 import requests
 import json
 import uuid
-from textblob import TextBlob
 
-def get_sentiment(text):
-    polarity = TextBlob(text).sentiment.polarity
-    if polarity<-0.1:
-        return "Negative"
-    elif polarity>0.1:
-        return "Positive"
-    else:
-        return "Neutral"
+OLLAMA_URL = "http://localhost:11434/api/generate"
+MODEL = "qwen3:8b"
 
-def analyze_complaint(text):
+ROUTES = {
+    "Damaged Product": "Logistics",
+    "Refund Request": "Finance",
+    "Delivery Delay": "Logistics",
+    "Missing Item": "Logistics",
+    "Account Issue": "Support",
+    "Payment Issue": "Finance",
+    "Other": "Support"
+}
+
+
+def analyze_with_llm(text):
 
     prompt = f"""
-    You are a customer support ticket classifier.
+You are a customer support ticket classifier.
 
-    Classify the complaint into ONE of these categories:
+Analyze the complaint and return ONLY valid JSON.
 
-    - Damaged Product
-    - Refund Request
-    - Delivery Delay
-    - Missing Item
-    - Account Issue
-    - Payment Issue
-    - Other
+Allowed categories:
+- Damaged Product
+- Refund Request
+- Delivery Delay
+- Missing Item
+- Account Issue
+- Payment Issue
+- Other
 
-    Return ONLY valid JSON.
+Allowed sentiments:
+- Positive
+- Neutral
+- Negative
 
-    {{
-        "sentiment":"",
-        "category":"",
-        "priority":"",
-        "suggested_response":""
-    }}
+Allowed priorities:
+- Low
+- Medium
+- High
 
-    Complaint:
-    {text}
-    """
+Return ONLY:
+
+{{
+    "sentiment":"",
+    "category":"",
+    "priority":""
+}}
+
+Complaint:
+{text}
+"""
 
     response = requests.post(
-        "http://localhost:11434/api/generate",
+        OLLAMA_URL,
         json={
-            "model": "llama3.2",
+            "model": MODEL,
             "prompt": prompt,
             "stream": False,
             "format": "json"
         }
     )
 
-    result = json.loads(
-        response.json()["response"]
+    result = response.json()["response"]
+
+    return json.loads(result)
+
+
+def generate_response(text, category, priority):
+
+    prompt = f"""
+You are a professional customer support representative.
+
+Customer Complaint:
+{text}
+
+Category:
+{category}
+
+Priority:
+{priority}
+
+Write a polite, professional, empathetic response.
+
+Do not return JSON.
+Return only the response text.
+"""
+
+    response = requests.post(
+        OLLAMA_URL,
+        json={
+            "model": MODEL,
+            "prompt": prompt,
+            "stream": False
+        }
     )
 
-    routes = {
-        "Damaged Product": "Logistics",
-        "Refund Request": "Finance",
-        "Delivery Delay": "Logistics",
-        "Missing Item": "Logistics",
-        "Account Issue": "Support",
-        "Payment Issue": "Finance",
-        "Other": "Support"
-    }
+    return response.json()["response"].strip()
 
-    result["department"] = routes.get(
-        result["category"],
+
+def analyze_complaint(text):
+
+    analysis = analyze_with_llm(text)
+
+    category = analysis.get("category", "Other")
+
+    department = ROUTES.get(
+        category,
         "Support"
     )
 
-    sentiment = get_sentiment(text)
+    suggested_response = generate_response(
+        text,
+        category,
+        analysis.get("priority", "Medium")
+    )
 
-    result["sentiment"] = sentiment
+    ticket = {
+        "ticket_id": str(uuid.uuid4())[:8],
+        "sentiment": analysis.get("sentiment", "Neutral"),
+        "category": category,
+        "priority": analysis.get("priority", "Medium"),
+        "department": department,
+        "status": "Open",
+        "suggested_response": suggested_response
+    }
 
-    if sentiment == "Negative":
-        result["priority"] = "High"
-    elif sentiment == "Neutral":
-        result["priority"] = "Medium"
-    else:
-        result["priority"] = "Low"
-
-
-    result["ticket_id"] = str(uuid.uuid4())[:8]
-
-    high_priority_words = [
-        "damaged",
-        "broken",
-        "refund",
-        "fraud",
-        "urgent",
-        "missing"
-    ]
-
-    if any(word in text.lower() for word in high_priority_words):
-        result["priority"] = "High"
-
-    return result
+    return ticket
