@@ -2,6 +2,8 @@ import requests
 import json
 import uuid
 
+from database import normalize_priority
+
 OLLAMA_URL = "http://localhost:11434/api/generate"
 MODEL = "qwen3:8b"
 
@@ -19,39 +21,30 @@ ROUTES = {
 def analyze_with_llm(text):
 
     prompt = f"""
-You are a customer support ticket classifier.
+Return a JSON object with:
 
-Analyze the complaint and return ONLY valid JSON.
-
-Allowed categories:
-- Damaged Product
-- Refund Request
-- Delivery Delay
-- Missing Item
-- Account Issue
-- Payment Issue
-- Other
-
-Allowed sentiments:
-- Positive
-- Neutral
-- Negative
-
-Allowed priorities:
-- Low
-- Medium
-- High
-
-Return ONLY:
-
-{{
-    "sentiment":"",
-    "category":"",
-    "priority":""
-}}
+sentiment
+category
+priority
 
 Complaint:
 {text}
+
+Rules:
+
+Account login problems -> Account Issue
+Refund requests -> Refund Request
+Damaged items -> Damaged Product
+Missing items -> Missing Item
+Late deliveries -> Delivery Delay
+Payment failures -> Payment Issue
+
+Priority:
+High if customer cannot use product/service.
+Medium for delays.
+Low for informational requests.
+
+Return JSON only.
 """
 
     response = requests.post(
@@ -118,14 +111,82 @@ def analyze_complaint(text):
         analysis.get("priority", "Medium")
     )
 
+    resolution_steps = generate_resolution_steps(
+        text,
+        category
+    )
+
     ticket = {
         "ticket_id": str(uuid.uuid4())[:8],
         "sentiment": analysis.get("sentiment", "Neutral"),
         "category": category,
-        "priority": analysis.get("priority", "Medium"),
+        "priority": normalize_priority(analysis.get("priority", "Medium")),
         "department": department,
         "status": "Open",
+        "resolution_steps": resolution_steps["steps"],
         "suggested_response": suggested_response
     }
 
     return ticket
+
+def generate_summary(text):
+
+    prompt = f"""
+You are an AI support assistant.
+
+Summarize the customer complaint in exactly 2 short sentences.
+
+Complaint:
+{text}
+
+Return only the summary.
+"""
+
+    response = requests.post(
+        OLLAMA_URL,
+        json={
+            "model": MODEL,
+            "prompt": prompt,
+            "stream": False
+        }
+    )
+
+    return response.json()["response"].strip()
+
+def generate_resolution_steps(text, category):
+
+    prompt = f"""
+You are an experienced customer support manager.
+
+Complaint:
+{text}
+
+Category:
+{category}
+
+Suggest exactly 3 resolution steps for the support agent.
+
+Return ONLY valid JSON in this format:
+
+{{
+    "steps": [
+        "",
+        "",
+        ""
+    ]
+}}
+"""
+
+    response = requests.post(
+        OLLAMA_URL,
+        json={
+            "model": MODEL,
+            "prompt": prompt,
+            "stream": False,
+            "format": "json"
+        }
+    )
+
+    result = response.json()["response"]
+
+    return json.loads(result)
