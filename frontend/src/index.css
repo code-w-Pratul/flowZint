@@ -1,0 +1,230 @@
+@import url("https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@800,900,700,500,400&f[]=general-sans@400,500,600,700&f[]=jetbrains-mono@400,500,700&display=swap");
+
+@import "tailwindcss";
+
+:root {
+    --bg: #f4f4f0;
+    --surface: #ffffff;
+    --ink: #111110;
+    --primary: #e53935;
+    --secondary: #f4d03f;
+    --muted: #e0e0e0;
+    --success: #2e7d32;
+}
+
+html,
+body,
+#root {
+    min-height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+}
+
+body {
+    font-family: "General Sans", ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(17, 17, 16, 0.06) 1px, transparent 1px);
+    background-size: 22px 22px;
+    background-position: -1px -1px;
+}
+
+.font-display {
+    font-family: "Cabinet Grotesk", "General Sans", sans-serif;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+}
+
+.font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.overline {
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* Brutalist Cards */
+.brut {
+    
+    border: 2px solid var(--ink);
+    box-shadow: 6px 6px 0 0 var(--ink);
+    border-radius: 0;
+}
+
+.brut-sm {
+    
+    border: 2px solid var(--ink);
+    box-shadow: 3px 3px 0 0 var(--ink);
+    border-radius: 0;
+}
+
+/* Buttons */
+.brut-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: 2px solid var(--ink);
+    border-radius: 0;
+    background: var(--ink);
+    color: var(--bg);
+    box-shadow: 4px 4px 0 0 var(--ink);
+    cursor: pointer;
+    font-family: "General Sans", sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.brut-btn:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 0 var(--ink);
+}
+
+.brut-btn:active {
+    transform: translate(4px, 4px);
+    box-shadow: none;
+}
+
+.brut-btn.primary {
+    background: var(--primary);
+    color: #fff;
+}
+
+.brut-btn.accent {
+    background: var(--secondary);
+    color: var(--ink);
+}
+
+.brut-btn.ghost {
+    background: transparent;
+    color: var(--ink);
+}
+
+.brut-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: 4px 4px 0 0 var(--ink);
+}
+
+/* Inputs */
+.brut-input,
+.brut-select,
+.brut-textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 2px solid var(--ink);
+    border-radius: 0;
+    outline: none;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: "General Sans", sans-serif;
+    font-size: 15px;
+}
+
+.brut-input:focus,
+.brut-select:focus,
+.brut-textarea:focus {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 0 var(--ink);
+}
+
+/* Chips */
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 2px solid var(--ink);
+    background: var(--surface);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.chip.red {
+    background: var(--primary);
+    color: #fff;
+}
+
+.chip.yellow {
+    background: var(--secondary);
+    color: var(--ink);
+}
+
+.chip.green {
+    background: #b5e48c;
+    color: #0d3b16;
+}
+
+.chip.gray {
+    background: var(--muted);
+}
+
+/* Skeleton */
+.skeleton {
+    border: 2px solid var(--ink);
+    background: repeating-linear-gradient(
+        45deg,
+        #e6e6e0,
+        #e6e6e0 8px,
+        #d5d5cc 8px,
+        #d5d5cc 16px
+    );
+    background-size: 200% 200%;
+    animation: skeleton-slide 1.2s linear infinite;
+}
+
+@keyframes skeleton-slide {
+    from {
+        background-position: 0 0;
+    }
+    to {
+        background-position: 100% 100%;
+    }
+}
+
+/* Marquee */
+.ticker-track {
+    display: inline-flex;
+    animation: ticker 40s linear infinite;
+    will-change: transform;
+}
+
+@keyframes ticker {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+/* Selection */
+::selection {
+    background: var(--secondary);
+    color: var(--ink);
+}
+
+/* Scrollbar */
+.thin-scroll::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+    background: var(--ink);
+    border: 2px solid var(--ink);
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+    background: var(--muted);
+}
